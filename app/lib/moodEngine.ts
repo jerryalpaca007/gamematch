@@ -112,6 +112,11 @@ export function engineMoods(game: MoodInput): EngineMoods {
   return moods;
 }
 
+// All of a game's points added together, for sorting
+export function moodPoints(moods: EngineMoods): number {
+  return ENGINE_MOODS.reduce((sum, { key }) => sum + moods[key], 0);
+}
+
 // Your taste: the average of each mood over a list of games
 export function averageMoods(list: EngineMoods[]): EngineMoods {
   const average = noMoods();

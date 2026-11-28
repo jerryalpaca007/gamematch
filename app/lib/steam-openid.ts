@@ -76,20 +76,43 @@ export async function verifySteamAnswer(
   return answer.includes("is_valid:true") ? match[1] : null;
 }
 
-// The player's Steam name, from the public profile page
-export async function steamName(steamId: string): Promise<string> {
-  try {
-    const res = await fetch(
-      `https://steamcommunity.com/profiles/${steamId}/?xml=1`,
-    );
-    const name = (await res.text()).match(
-      /<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/,
-    )?.[1];
-    if (name) return name.slice(0, 32);
-  } catch {
-    // fall through to the plain name
+// The profile page writes characters such as & as codes
+const plainText = (text: string) =>
+  text
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+// The player's Steam name from their public profile, or null if Steam does not
+// give one. Two places are tried, in case one of them fails.
+export async function steamName(steamId: string): Promise<string | null> {
+  const profile = `https://steamcommunity.com/profiles/${steamId}`;
+  const sources = [
+    {
+      url: `${profile}/?xml=1`,
+      find: /<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/,
+      decode: (name: string) => name,
+    },
+    {
+      url: profile,
+      find: /class="actual_persona_name">([^<]*)</,
+      decode: plainText,
+    },
+  ];
+  for (const { url, find, decode } of sources) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      const found = (await res.text()).match(find)?.[1];
+      const name = found && decode(found).trim();
+      if (name) return name.slice(0, 32);
+      console.warn(`No Steam name from ${url} (status ${res.status})`);
+    } catch (error) {
+      console.warn(`Could not read ${url}:`, error);
+    }
   }
-  return `Steam player ${steamId.slice(-4)}`;
+  return null;
 }
 
 // A one-time token that signs the browser in as the account for this Steam id,
@@ -97,7 +120,7 @@ export async function steamName(steamId: string): Promise<string> {
 export async function steamSessionToken(
   admin: SupabaseClient,
   steamId: string,
-  name: string,
+  name: string | null,
 ): Promise<string> {
   // Steam gives no email, so the account gets an address that can't exist
   const email = `steam_${steamId}@steam.invalid`;
@@ -109,7 +132,9 @@ export async function steamSessionToken(
       // app_metadata can only be written with the service key: this is the
       // proof that the account was made here and not through public sign-up
       app_metadata: { steam_id: steamId },
-      user_metadata: { username: name },
+      user_metadata: {
+        username: name ?? `Steam player ${steamId.slice(-4)}`,
+      },
     });
     if (error && error.code !== "email_exists") throw error;
   };
@@ -134,6 +159,15 @@ export async function steamSessionToken(
     if (data.user.app_metadata?.steam_id !== steamId) {
       throw new Error("Could not secure the Steam account");
     }
+  }
+  // Keep the name up to date: an account made while Steam gave no name gets the
+  // real one at the next sign-in, and so does someone who renamed themselves
+  if (name && data.user.user_metadata?.username !== name) {
+    const { error } = await admin.auth.admin.updateUserById(data.user.id, {
+      user_metadata: { username: name },
+    });
+    // a stale name is no reason to refuse the sign-in
+    if (error) console.warn("Could not update the Steam name:", error.message);
   }
   return data.properties.hashed_token;
 }

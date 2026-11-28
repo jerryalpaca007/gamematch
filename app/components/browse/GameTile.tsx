@@ -11,11 +11,14 @@ export default function GameTile({
   onOpen,
   saved,
   onSave,
+  note,
 }: {
   game: Game;
   onOpen: () => void;
   saved: boolean;
   onSave: () => void;
+  // an extra line, used to show the number the grid is sorted by
+  note?: string;
 }) {
   const { genres } = game;
   return (
@@ -50,6 +53,13 @@ export default function GameTile({
         >
           {genres.slice(0, 3).join(" · ")} • {game.year}
         </span>
+        {note && (
+          <span
+            className={`${uiFont.className} mt-0.5 block truncate text-sm font-bold leading-4 text-[#3a2bd1]`}
+          >
+            {note}
+          </span>
+        )}
       </button>
 
       <div className="mt-1.5 flex items-center justify-between gap-2">

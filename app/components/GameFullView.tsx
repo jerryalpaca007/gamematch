@@ -172,7 +172,7 @@ export default function GameFullView({
         {/* Right: the written information */}
         <div className="min-w-0">
           <Section title="YOUR MATCH">
-            <MatchCard game={game} />
+            <MatchCard key={game.steam_app_id} game={game} />
           </Section>
 
           <Section title="ABOUT">

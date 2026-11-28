@@ -71,7 +71,13 @@ async function readAllGames(
   return { games, failed: false };
 }
 
-export async function fetchGamesFromSupabase(): Promise<SteamGame[]> {
+export const isHidden = (g: SteamGame) =>
+  (g.tags ?? []).some((t) => NSFW_TAGS.includes(t.toLowerCase()));
+
+// includeHidden is for the admin dashboard, which also lists the hidden games
+export async function fetchGamesFromSupabase(
+  includeHidden = false,
+): Promise<SteamGame[]> {
   const { count, error: countError } = await supabase
     .from("games")
     .select("steam_app_id", { count: "exact", head: true });
@@ -89,9 +95,7 @@ export async function fetchGamesFromSupabase(): Promise<SteamGame[]> {
   }
 
   // Hide NSFW games that were stored before the sync script filtered them
-  return games.filter(
-    (g) => !(g.tags ?? []).some((t) => NSFW_TAGS.includes(t.toLowerCase())),
-  );
+  return includeHidden ? games : games.filter((g) => !isHidden(g));
 }
 
 // The list without repeats, keeping the first of each (ignoring upper/lower case)

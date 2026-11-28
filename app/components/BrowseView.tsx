@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { fetchGamesFromSupabase, enrichGameData } from "@/app/lib/db";
 import type { Game } from "@/app/lib/types";
+import {
+  engineMoods,
+  moodPoints,
+  ENGINE_MOODS,
+  type EngineMoods,
+} from "@/app/lib/moodEngine";
 import GameDetails from "./GameDetails";
 import GameFullView from "./GameFullView";
 import SignInPrompt, { SaveError } from "./SignInPrompt";
@@ -52,7 +58,19 @@ const PLAYERS = [
 
 const PAGE = 24;
 
-type SortKey = "score" | "year" | "name" | "ram";
+// "mood:total" or one mood, such as "mood:competitive"
+type MoodSort = "mood:total" | `mood:${keyof EngineMoods}`;
+type SortKey = "score" | "year" | "name" | "ram" | MoodSort;
+
+// The number a mood sort orders by, and its name for the tiles
+function moodSort(sort: SortKey) {
+  if (!sort.startsWith("mood:")) return null;
+  const mood = ENGINE_MOODS.find(({ key }) => sort === `mood:${key}`);
+  return {
+    label: mood?.label ?? "Mood total",
+    value: (moods: EngineMoods) => (mood ? moods[mood.key] : moodPoints(moods)),
+  };
+}
 
 // ---------- the page ----------
 
@@ -131,6 +149,13 @@ export default function BrowseView() {
   const yearRange: [number, number] = years ?? [facts.minYear, facts.maxYear];
   const [yearFrom, yearTo] = yearRange;
 
+  // Every game's mood scores, worked out once when the games arrive
+  const moods = useMemo(
+    () => new Map(games.map((g) => [g.steam_app_id, engineMoods(g)])),
+    [games],
+  );
+  const byMood = moodSort(sort);
+
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const out = games.filter((g) => {
@@ -166,14 +191,19 @@ export default function BrowseView() {
       if (b == null) return -1;
       return asc ? a - b : b - a;
     };
+    const mood = moodSort(sort);
+    const points = (g: Game) => mood!.value(moods.get(g.steam_app_id)!);
     out.sort((a, b) =>
-      sort === "name"
-        ? a.title.localeCompare(b.title)
-        : sort === "year"
-          ? dir(a.year, b.year, false)
-          : sort === "ram"
-            ? dir(a.min_ram_gb, b.min_ram_gb, true)
-            : dir(a.metacritic, b.metacritic, false),
+      mood
+        ? // equal mood scores: the better reviewed game goes first
+          points(b) - points(a) || dir(a.metacritic, b.metacritic, false)
+        : sort === "name"
+          ? a.title.localeCompare(b.title)
+          : sort === "year"
+            ? dir(a.year, b.year, false)
+            : sort === "ram"
+              ? dir(a.min_ram_gb, b.min_ram_gb, true)
+              : dir(a.metacritic, b.metacritic, false),
     );
     return out;
   }, [
@@ -190,6 +220,7 @@ export default function BrowseView() {
     ramMax,
     integratedOnly,
     sort,
+    moods,
   ]);
 
   // Any change to the filters starts the grid from the top again. Done while
@@ -433,6 +464,14 @@ export default function BrowseView() {
                       {facts.hasHardware && (
                         <option value="ram">Lowest RAM</option>
                       )}
+                      <optgroup label="Our mood score">
+                        <option value="mood:total">Mood total</option>
+                        {ENGINE_MOODS.map(({ key, label }) => (
+                          <option key={key} value={`mood:${key}`}>
+                            {label}
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                   </label>
                 </div>
@@ -445,6 +484,11 @@ export default function BrowseView() {
                       onOpen={() => setViewing(g)}
                       saved={savedIds.includes(g.steam_app_id)}
                       onSave={() => toggleSave(g.steam_app_id)}
+                      note={
+                        byMood
+                          ? `${byMood.label}: ${byMood.value(moods.get(g.steam_app_id)!)}`
+                          : undefined
+                      }
                     />
                   ))}
                 </div>
