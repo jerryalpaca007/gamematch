@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GameMatch
+
+> Match players with games—or find teammates with compatible playstyles, schedules, and platforms.
+
+## Overview
+
+**GameMatch** helps gamers discover titles tailored to their preferences or connect with other players for multiplayer sessions. Update this section with a concise summary of what your app solves and who it is for.
+
+## Key Features
+
+- **Preference & Style Matching:** Filter or score games/players by genre, platform, skill level, and availability.
+- **Interactive Discovery:** Browse recommendations, compare options, and save favorites.
+- **Session & Match Workflows:** Create, join, or manage matches cleanly.
+
+## Tech Stack
+
+- **Frontend:** [e.g., Next.js / React / TypeScript / Tailwind CSS]
+- **Backend / API:** [e.g., Node.js / Express / Next.js Route Handlers]
+- **Database / External APIs:** [e.g., PostgreSQL / Prisma / RAWG or IGDB API]
+
+## Project Structure
+
+```text
+gamematch/
+├── src/              # Application source code, components, and routes
+├── public/           # Static assets
+├── .env.example      # Example environment variables
+└── package.json      # Dependencies and scripts
+
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- [npm](https://www.npmjs.com/) / [pnpm](https://pnpm.io/) / [yarn](https://yarnpkg.com/)
+
+### Installation
+
+1. Clone the repository:
+
+```bash
+git clone [https://github.com/jerryalpaca007/gamematch.git](https://github.com/jerryalpaca007/gamematch.git)
+cd gamematch
+
+```
+
+2. Install dependencies:
+
+```bash
+npm install
+
+```
+
+3. Configure environment variables:
+
+```bash
+cp .env.example .env
+
+```
+
+Add your required API keys or database connection strings to `.env`. 4. Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Usage
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Describe the main user flow here—for example, selecting preferred genres and platforms, viewing matched games or players, and starting or saving a match.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Roadmap
 
-## Learn More
+- [ ] Refine matching/ranking algorithm
+- [ ] Add user profiles and saved match history
+- [ ] Improve mobile and desktop UI responsiveness
 
-To learn more about Next.js, take a look at the following resources:
+## Contributing
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Contributions are welcome. Open an issue to discuss major changes or submit a pull request with clear, focused updates.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
+Specify your license here (for example, [MIT](https://www.google.com/search?q=LICENSE)).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+If you paste your directory tree, `package.json` (or `requirements.txt`), or a short summary of what `gamematch` does, I can tailor the `README.md` to match your exact codebase.
+
+```

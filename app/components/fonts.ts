@@ -5,3 +5,5 @@
 export const uiFont = { className: "font-ui" };
 // displayFont: Ozone, the dotted font for headings, titles and the logo.
 export const displayFont = { className: "font-display" };
+
+export const logoFont = { className: "font-pixelzone" };

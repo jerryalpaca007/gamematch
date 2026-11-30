@@ -175,3 +175,12 @@ body {
 .font-display {
   font-family: "OzoneUI", "Tiny5UI", monospace;
 }
+
+@font-face {
+  font-family: "PixelzoneUI";
+  src: url("/fonts/Pixelzone-E4MV4.ttf") format("truetype");
+  font-display: swap;
+}
+.font-pixelzone {
+  font-family: "PixelzoneUI", "Tiny5UI", monospace;
+}
