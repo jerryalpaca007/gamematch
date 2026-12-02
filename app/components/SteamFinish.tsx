@@ -36,8 +36,10 @@ export default function SteamFinish() {
     let cancelled = false;
     pending ??= finish();
     pending.then((message) => {
-      if (cancelled) return;
+      // forget it even if this page was left, or a later visit would reuse an
+      // old answer instead of reading its own token
       pending = null;
+      if (cancelled) return;
       if (message) setProblem(message);
       else router.replace("/");
     });

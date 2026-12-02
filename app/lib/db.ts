@@ -74,10 +74,12 @@ async function readAllGames(
 export const isHidden = (g: SteamGame) =>
   (g.tags ?? []).some((t) => NSFW_TAGS.includes(t.toLowerCase()));
 
-// includeHidden is for the admin dashboard, which also lists the hidden games
-export async function fetchGamesFromSupabase(
-  includeHidden = false,
-): Promise<SteamGame[]> {
+// All the games are downloaded once and kept for a few minutes, so moving
+// between Home, Browse and Library does not download them again each time.
+const KEEP_MS = 5 * 60 * 1000;
+let kept: { at: number; games: Promise<SteamGame[]> } | null = null;
+
+async function downloadGames(): Promise<SteamGame[]> {
   const { count, error: countError } = await supabase
     .from("games")
     .select("steam_app_id", { count: "exact", head: true });
@@ -93,7 +95,30 @@ export async function fetchGamesFromSupabase(
     console.error("Error fetching games");
     return [];
   }
+  return games;
+}
 
+// Call after changing a game, so the next page shows the change
+export function forgetGames() {
+  kept = null;
+}
+
+// includeHidden is for the admin dashboard, which also lists the hidden games
+// (and passes fresh, to skip the kept copy)
+export async function fetchGamesFromSupabase(
+  includeHidden = false,
+  fresh = false,
+): Promise<SteamGame[]> {
+  if (fresh || !kept || Date.now() - kept.at > KEEP_MS) {
+    const games = downloadGames();
+    const entry = { at: Date.now(), games };
+    kept = entry;
+    // a failed download (an empty list) is not kept, so the next call retries
+    void games.then((list) => {
+      if (!list.length && kept === entry) kept = null;
+    });
+  }
+  const games = await kept!.games;
   // Hide NSFW games that were stored before the sync script filtered them
   return includeHidden ? games : games.filter((g) => !isHidden(g));
 }

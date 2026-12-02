@@ -127,14 +127,126 @@ export function averageMoods(list: EngineMoods[]): EngineMoods {
   return average;
 }
 
-// How alike a game and your taste are, 0 to 100: the points they have in common
-// divided by the points either of them has
-export function matchPercent(game: EngineMoods, taste: EngineMoods): number {
-  let shared = 0;
-  let total = 0;
-  for (const { key } of ENGINE_MOODS) {
-    shared += Math.min(game[key], taste[key]);
-    total += Math.max(game[key], taste[key]);
+// ---------- Matching a game to your taste ----------
+// The idea comes from the Spotify mood-playlist article: describe every item as
+// a list of numbers (a vector), scale the numbers so none of them shouts over
+// the rest, and judge things by distance. K-Means uses the centre of a group;
+// here your taste is the centre (the average) of the games you saved, and a
+// game's match is how close it sits to that centre.
+//
+// What each game is made of:
+//  - its genres, tags and "how it is played" categories, each weighted by how
+//    rare it is in the whole library (a tag every game has says nothing; a rare
+//    one like "Roguelike" says a lot). This is what separates two games the
+//    mood rules score the same.
+//  - the six mood scores above, so the rules still count.
+// The result is shown as a rank: "closer to your taste than 83% of the other
+// games", which stays meaningful however many tags a game has.
+
+type Vector = Map<string, number>;
+
+// How loud the mood scores are against the tags
+const MOOD_WEIGHT = 3;
+// A mood score of this many points counts as "full"
+const MOOD_FULL = 4;
+// Categories that say how a game is played; the rest ("Steam Cloud" and so on)
+// say nothing about taste
+const PLAY_STYLE = /player|co-op|pvp|mmo/;
+
+function labelsOf(game: MoodInput): Set<string> {
+  const labels = new Set([...lower(game.genres), ...lower(game.tags)]);
+  for (const category of lower(game.categories)) {
+    if (PLAY_STYLE.test(category)) labels.add(category);
   }
-  return total === 0 ? 0 : Math.round((shared / total) * 100);
+  return labels;
+}
+
+// How rare each label is in a list of games (higher = rarer). Made once per
+// list, since every comparison needs it.
+export type Rarity = Map<string, number>;
+const rarityCache = new WeakMap<object, Rarity>();
+
+export function rarityOf(games: MoodInput[]): Rarity {
+  const cached = rarityCache.get(games);
+  if (cached) return cached;
+  const count = new Map<string, number>();
+  for (const game of games) {
+    for (const label of labelsOf(game)) {
+      count.set(label, (count.get(label) ?? 0) + 1);
+    }
+  }
+  const rarity: Rarity = new Map();
+  for (const [label, n] of count) {
+    rarity.set(label, Math.log((games.length + 1) / (n + 1)) + 1);
+  }
+  rarityCache.set(games, rarity);
+  return rarity;
+}
+
+// A game as numbers, scaled to length 1 so a game with 40 tags does not outweigh
+// one with 10
+export function gameVector(game: MoodInput, rarity: Rarity): Vector {
+  const vector: Vector = new Map();
+  for (const label of labelsOf(game)) {
+    // a label not in the list is new: treat it as the rarest
+    vector.set(label, rarity.get(label) ?? Math.log(rarity.size + 1) + 1);
+  }
+  const moods = engineMoods(game);
+  for (const { key } of ENGINE_MOODS) {
+    const value = Math.min(moods[key], MOOD_FULL) / MOOD_FULL;
+    if (value > 0) vector.set(`mood:${key}`, value * MOOD_WEIGHT);
+  }
+  return unit(vector);
+}
+
+function unit(vector: Vector): Vector {
+  let sum = 0;
+  for (const value of vector.values()) sum += value * value;
+  const length = Math.sqrt(sum) || 1;
+  return new Map([...vector].map(([key, value]) => [key, value / length]));
+}
+
+// The centre of a group of games: your taste
+export function tasteVector(vectors: Vector[]): Vector {
+  const centre: Vector = new Map();
+  for (const vector of vectors) {
+    for (const [key, value] of vector) {
+      centre.set(key, (centre.get(key) ?? 0) + value / vectors.length);
+    }
+  }
+  return unit(centre);
+}
+
+// How close two vectors point the same way: 0 (nothing in common) to 1 (alike)
+export function similarity(a: Vector, b: Vector): number {
+  const [small, big] = a.size < b.size ? [a, b] : [b, a];
+  let dot = 0;
+  for (const [key, value] of small) dot += value * (big.get(key) ?? 0);
+  return dot;
+}
+
+// Works out the match of any game against one taste. "others" are the games to
+// compare with (the ones you have not saved).
+export function makeMatcher(
+  library: MoodInput[],
+  savedGames: MoodInput[],
+  others: MoodInput[],
+): (game: MoodInput) => number {
+  const rarity = rarityOf(library);
+  const taste = tasteVector(savedGames.map((g) => gameVector(g, rarity)));
+  const scores = others
+    .map((g) => similarity(gameVector(g, rarity), taste))
+    .sort((a, b) => a - b);
+  return (game) => {
+    const mine = similarity(gameVector(game, rarity), taste);
+    // how many of the other games this one is at least as close as
+    let low = 0;
+    let high = scores.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (scores[mid] <= mine) low = mid + 1;
+      else high = mid;
+    }
+    return scores.length ? Math.round((low / scores.length) * 100) : 0;
+  };
 }

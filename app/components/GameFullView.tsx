@@ -9,8 +9,7 @@ import { useGameInfo } from "@/app/lib/useGameInfo";
 import SteamDescription from "./SteamDescription";
 import RetroButton from "./RetroButton";
 import RetroWindow from "./RetroWindow";
-import MoodCard from "./MoodCard";
-import MatchCard from "./MatchCard";
+import { MoodCard, MatchCard } from "./GameMoods";
 
 // A heading bar used for each section of the full view
 function Section({

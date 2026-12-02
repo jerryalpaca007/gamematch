@@ -3,17 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/app/lib/auth";
-import { account } from "@/app/lib/supabase";
 import RetroWindow from "../RetroWindow";
 import RetroButton from "../RetroButton";
 import { uiFont } from "../fonts";
-import GameTable from "./GameTable";
-
-// The header that tells the server who is asking
-export async function adminHeaders(): Promise<Record<string, string>> {
-  const { data } = await account.auth.getSession();
-  return { authorization: `Bearer ${data.session?.access_token ?? ""}` };
-}
+import GameTable, { adminHeaders } from "./GameTable";
 
 // The dashboard window. The games table only appears once the server has
 // confirmed that this account is an admin; the server checks again on every save.

@@ -154,11 +154,11 @@ body {
   );
 }
 
-/* Fonts (see components/fonts.ts). DotGothic16 comes in two files: the browser
+/* Fonts (see components/fonts.ts). Jersey 10 comes in two files: the browser
    only downloads the second if a page has letters that need it. */
 @font-face {
-  font-family: "DotGothicUI";
-  src: url("/fonts/DotGothic16-latin.woff2") format("woff2");
+  font-family: "Jersey10UI";
+  src: url("/fonts/Jersey10-latin.woff2") format("woff2");
   font-display: swap;
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -166,8 +166,8 @@ body {
     U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "DotGothicUI";
-  src: url("/fonts/DotGothic16-latin-ext.woff2") format("woff2");
+  font-family: "Jersey10UI";
+  src: url("/fonts/Jersey10-latin-ext.woff2") format("woff2");
   font-display: swap;
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
@@ -183,10 +183,10 @@ body {
   font-display: swap;
 }
 .font-ui {
-  font-family: "DotGothicUI", monospace;
+  font-family: "Jersey10UI", monospace;
 }
 .font-display {
-  font-family: "OzoneUI", "DotGothicUI", monospace;
+  font-family: "OzoneUI", "Jersey10UI", monospace;
 }
 
 @font-face {
@@ -195,5 +195,5 @@ body {
   font-display: swap;
 }
 .font-pixelzone {
-  font-family: "PixelzoneUI", "DotGothicUI", monospace;
+  font-family: "PixelzoneUI", "Jersey10UI", monospace;
 }

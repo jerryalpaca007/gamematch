@@ -60,9 +60,6 @@ export default function GameMatch() {
   const [viewing, setViewing] = useState<Game | null>(null);
   // The game shown full size (replaces the swipe console until you go back)
   const [fullGame, setFullGame] = useState<Game | null>(null);
-  // games saved by swiping during this visit. A Set is a fast way to ask
-  // "have I seen this game?"
-  const [seenIds, setSeenIds] = useState<Set<number>>(new Set());
   // passed games are remembered by the browser (lib/passed.ts)
   const passedIds = usePassed();
   // saved games belong to the account (lib/saved.ts), not to this page
@@ -146,15 +143,11 @@ export default function GameMatch() {
   // sort runs only when one of these inputs changes, not on every render.
   const ranked = useMemo(() => {
     const passed = new Set(passedIds);
+    const saved = new Set(savedIds);
     return games
-      .filter(
-        (g) =>
-          !passed.has(g.steam_app_id) &&
-          !seenIds.has(g.steam_app_id) &&
-          !savedIds.includes(g.steam_app_id),
-      )
+      .filter((g) => !passed.has(g.steam_app_id) && !saved.has(g.steam_app_id))
       .sort((a, b) => (a.jitter ?? 0) - (b.jitter ?? 0));
-  }, [games, passedIds, seenIds, savedIds]);
+  }, [games, passedIds, savedIds]);
   // The 3 cards on screen
   const currentDeck = useMemo(() => ranked.slice(0, 3), [ranked]);
 
@@ -193,8 +186,8 @@ export default function GameMatch() {
   const commitSwipe = () => {
     if (!leaving) return;
     if (leaving.dir === 1) {
-      // Create a new Set instead of changing the old one, so React sees the update
-      setSeenIds((prev) => new Set(prev).add(leaving.id));
+      // the game leaves the deck because it is now in the saved list; if saving
+      // fails it is taken out of that list again and comes back
       void saveGame(leaving.id);
     } else {
       passGame(leaving.id);
@@ -205,7 +198,6 @@ export default function GameMatch() {
   const handleReset = () => {
     // brings passed games back; saved games stay in the account
     resetPassed();
-    setSeenIds(new Set());
   };
 
   return (
@@ -321,6 +313,7 @@ export default function GameMatch() {
         <div className="px-3 md:px-6">
           <RetroWindow
             title={`${fullGame.title} - GameMatch`}
+            onClose={() => setFullGame(null)}
             className="mx-auto max-w-6xl"
             bodyClassName="p-3 md:p-4"
           >

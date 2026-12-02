@@ -40,15 +40,9 @@ function parseRam(lines: string[]): number | null {
 function lowEnd(alt: string): boolean | null {
   const t = alt.toLowerCase();
 
-  // Integrated graphics named outright, or very old / generic requirements
+  // Integrated graphics named outright
   if (
     /intel\s*(hd|uhd|iris|graphics|integrated)|integrated|igpu|onboard|shared (graphics )?memory|\bapu\b|vega\s*(3|6|7|8|10|11)\b|radeon\s*(r[2-5]\b|graphics)|\b(680|780)m\b/.test(
-      t,
-    )
-  )
-    return true;
-  if (
-    /\b\d{2,3}\s*mb\b.*(video|vram|graphics|memory)|(video|graphics).*\b\d{2,3}\s*mb\b|\bdirectx\s*(9|10)\b|shader model|pixel shader|any (dx|directx|video|graphics|gpu)|opengl\s*[1-3]\./.test(
       t,
     )
   )
@@ -73,11 +67,19 @@ function lowEnd(alt: string): boolean | null {
     );
   }
   if (
-    /\brx\s*\d{3,4}|\br9\b|\bvega\s*(56|64)\b|radeon\s*vii|\barc\b|a\d{3}\b/.test(
+    /\brx\s*\d{3,4}|\br9\b|\bvega\s*(56|64)\b|radeon\s*vii|\barc\b|\ba\d{3}\b/.test(
       t,
     )
   )
     return false;
+
+  // Only when no card is named: very old or generic requirements
+  if (
+    /\b\d{2,3}\s*mb\b.*(video|vram|graphics|memory)|(video|graphics).*\b\d{2,3}\s*mb\b|\bdirectx\s*(9|10)\b|shader model|pixel shader|any (dx|directx|video|graphics|gpu)|opengl\s*[1-3]\./.test(
+      t,
+    )
+  )
+    return true;
   return null;
 }
 

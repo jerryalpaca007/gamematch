@@ -1,7 +1,6 @@
 import { displayFont, uiFont } from "./fonts";
 import { px, scoreColor } from "./cardScale";
-import { MOODS } from "./moods";
-import { cardTier } from "./moodTier";
+import { MOODS, cardTier } from "./moods";
 import type { Game } from "@/app/lib/types";
 
 const INK = "#14122b";

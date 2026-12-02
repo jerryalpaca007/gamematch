@@ -9,6 +9,7 @@ import { useGameInfo } from "@/app/lib/useGameInfo";
 import SteamDescription from "./SteamDescription";
 import RetroWindow from "./RetroWindow";
 import RetroButton from "./RetroButton";
+import { MatchBadge } from "./GameMoods";
 
 type Props = {
   game: Game;
@@ -97,6 +98,7 @@ export default function GameDetails({ game, onClose, onMaximize }: Props) {
                   </span>
                 </span>
               )}
+              <MatchBadge game={game} />
               {price && (
                 <span
                   className={`${uiFont.className} retro-raised bg-[#a9a3e3] px-2 py-1 text-sm text-[#14122b]`}

@@ -13,14 +13,22 @@ export async function GET(
     return Response.json({ error: "Invalid game id" }, { status: 400 });
   }
 
-  const res = await fetch(
-    `https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`,
-  );
+  // Steam can be slow or answer with a web page when it is busy: give up after
+  // a few seconds instead of leaving the visitor waiting
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+  } catch {
+    return Response.json({ error: "Steam is unavailable" }, { status: 502 });
+  }
   if (!res.ok) {
     return Response.json({ error: "Steam is unavailable" }, { status: 502 });
   }
 
-  const json = (await res.json()) as Record<
+  const json = (await res.json().catch(() => null)) as Record<
     string,
     {
       success: boolean;
@@ -37,7 +45,7 @@ export async function GET(
       };
     }
   >;
-  const data = json[id]?.success ? json[id].data : undefined;
+  const data = json?.[id]?.success ? json[id].data : undefined;
   if (!data) {
     return Response.json({ error: "Game not found" }, { status: 404 });
   }
