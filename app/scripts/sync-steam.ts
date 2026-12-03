@@ -89,6 +89,23 @@ type candidate = {
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Keeps requests to one service at least gapMs apart, counted from the START of
+// the previous request. The old way waited a fixed time AFTER each answer, so
+// the time Steam took to answer was added on top every time.
+function pacer(gapMs: number) {
+  let next = 0;
+  return async () => {
+    const now = Date.now();
+    const wait = Math.max(0, next - now);
+    next = Math.max(now, next) + gapMs; // reserved now, so parallel calls queue up
+    if (wait) await sleep(wait);
+  };
+}
+// Steam allows about 200 store requests per 5 minutes (one per 1.5 s), SteamSpy
+// one per second. They are separate services, so both run at the same time.
+const steamTurn = pacer(Number(process.env.SYNC_STEAM_GAP_MS ?? 1500));
+const spyTurn = pacer(1000);
 // Lowercase and drop symbols and edition words, so "DOOM (Game of the Year
 // Edition)" and "Doom" count as the same game
 const normalize = (title: string) =>
@@ -168,6 +185,7 @@ async function fetchSearchPage(
     `&count=100&category1=998&supportedlang=english&infinite=1`;
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
+      await steamTurn();
       const res = await fetch(url, {
         headers: { "User-Agent": "Mozilla/5.0" },
       });
@@ -221,6 +239,7 @@ async function fetchSearchPage(
 // response, wait and retry instead of crashing the whole run.
 async function gsteamDetails(id: number): Promise<steamDetails | null> {
   for (let attempt = 0; attempt < 5; attempt++) {
+    await steamTurn();
     const res = await fetch(
       `https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`,
     );
@@ -244,6 +263,7 @@ async function gsteamDetails(id: number): Promise<steamDetails | null> {
 
 // The game's player-made tags from SteamSpy (empty if SteamSpy has none)
 async function gsteamSpytags(id: number): Promise<string[]> {
+  await spyTurn();
   const res = await fetch(
     `https://steamspy.com/api.php?request=appdetails&appid=${id}`,
   );
@@ -300,7 +320,6 @@ async function main() {
 
   let failures = 0; // requests that failed in a row
   for (let page = 0; saved < LIMIT && page < MAX_PAGES; page++) {
-    if (page > 0) await sleep(1000);
     const { listed, total, candidates } = await fetchSearchPage(page);
     if (listed === 0) {
       console.log(
@@ -339,9 +358,14 @@ async function main() {
       }
 
       try {
-        const details = await gsteamDetails(spy.appid);
-        failures = 0; // that request got through
-        await sleep(1500);
+        // Steam's details and SteamSpy's tags are asked for at the same time.
+        // (For a game that turns out to be rejected the tags are not needed,
+        // but SteamSpy has its own limit, so asking costs no Steam time.)
+        const [details, tags] = await Promise.all([
+          gsteamDetails(spy.appid),
+          gsteamSpytags(spy.appid),
+        ]);
+        failures = 0; // those requests got through
         if (!details) {
           skipped.other++;
           continue;
@@ -356,8 +380,6 @@ async function main() {
           continue;
         }
 
-        const tags = await gsteamSpytags(spy.appid);
-        await sleep(1000);
         if (tags.length === 0) {
           addToNeedsTags(spy.appid, details.name);
           skipped.noTags++;

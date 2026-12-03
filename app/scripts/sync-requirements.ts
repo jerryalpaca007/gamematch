@@ -19,6 +19,17 @@ const supabase = createClient(
 );
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Requests start at least 1.5 s apart (Steam allows about 200 per 5 minutes),
+// counted from the start of the previous one, so the time Steam takes to answer
+// is not added on top
+const GAP_MS = Number(process.env.SYNC_STEAM_GAP_MS ?? 1500);
+let nextRequest = 0;
+async function steamTurn() {
+  const wait = Math.max(0, nextRequest - Date.now());
+  if (wait) await sleep(wait);
+  nextRequest = Date.now() + GAP_MS;
+}
+
 const CHECKED_FILE = path.join(
   process.cwd(),
   "app/scripts/requirements-checked.json",
@@ -60,6 +71,7 @@ async function main() {
   let failures = 0;
   for (const id of todo) {
     try {
+      await steamTurn();
       const res = await fetch(
         `https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`,
       );
@@ -99,7 +111,6 @@ async function main() {
         throw new Error("Too many failures in a row, stopping.");
       await sleep(5000);
     }
-    await sleep(1500);
   }
   saveChecked();
   console.log(`Done. Checked ${done} games.`);

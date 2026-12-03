@@ -1,10 +1,40 @@
 ◇ injected env (5) from .env.local
-2385 games, 935 still to check.
-[25/935] checked
-[50/935] checked
-[75/935] checked
-[100/935] checked
-[125/935] checked
-[150/935] checked
-[175/935] checked
-[200/935] checked
+2401 games, 751 still to check.
+[25/751] checked
+[50/751] checked
+[75/751] checked
+[100/751] checked
+[125/751] checked
+[150/751] checked
+[175/751] checked
+[200/751] checked
+[225/751] checked
+[250/751] checked
+[275/751] checked
+[300/751] checked
+[325/751] checked
+[350/751] checked
+[375/751] checked
+[400/751] checked
+[425/751] checked
+[450/751] checked
+[475/751] checked
+[500/751] checked
+[525/751] checked
+[550/751] checked
+[575/751] checked
+[600/751] checked
+[625/751] checked
+Skipping 3146520: TypeError: fetch failed
+Skipping 3240220: fetch failed
+[650/751] checked
+Skipping 3499520: fetch failed
+[675/751] checked
+Skipping 4066520: fetch failed
+Skipping 4362170: fetch failed
+[700/751] checked
+Skipping 4665590: fetch failed
+Skipping 4704520: fetch failed
+[725/751] checked
+Skipping 5160800: fetch failed
+Done. Checked 743 games.
