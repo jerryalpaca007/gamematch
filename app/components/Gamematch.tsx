@@ -188,7 +188,10 @@ export default function GameMatch() {
     if (leaving.dir === 1) {
       // the game leaves the deck because it is now in the saved list; if saving
       // fails it is taken out of that list again and comes back
-      void saveGame(leaving.id);
+      void saveGame(
+        leaving.id,
+        games.find((g) => g.steam_app_id === leaving.id)?.title,
+      );
     } else {
       passGame(leaving.id);
     }

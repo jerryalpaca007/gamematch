@@ -122,7 +122,7 @@ export default function LibraryView() {
 
   const remove = (id: number) => {
     setSelected(undefined);
-    void removeGame(id);
+    void removeGame(id, saved.find((g) => g.steam_app_id === id)?.title);
   };
 
   // the deck in rows of PER_ROW, in the order the games were saved

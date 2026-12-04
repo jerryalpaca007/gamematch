@@ -87,7 +87,8 @@ export default function BrowseView() {
       if (!authLoading) setAskSignIn(true);
       return;
     }
-    void (savedIds.includes(id) ? removeGame(id) : saveGame(id));
+    const title = games.find((g) => g.steam_app_id === id)?.title;
+    void (savedIds.includes(id) ? removeGame(id, title) : saveGame(id, title));
   };
   // the game shown full size inside the Browse window (null = the results)
   const [fullGame, setFullGame] = useState<Game | null>(null);

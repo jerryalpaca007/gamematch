@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getAuth, subscribeAuth } from "./auth";
 import { account } from "./supabase";
+import { notify } from "./notify";
 
 // Saved games belong to an account: they live in the Supabase table
 // "saved_games" (see supabase/saved_games.sql). Row Level Security there lets
@@ -110,8 +111,9 @@ export function useSaved(): SavedState {
   );
 }
 
-// The screen updates straight away; if Supabase refuses, the change is undone
-export async function saveGame(gameId: number) {
+// The screen updates straight away; if Supabase refuses, the change is undone.
+// title is only for the notification ("Saved Portal 2").
+export async function saveGame(gameId: number, title?: string) {
   const id = userId;
   if (!id || state.ids.includes(gameId)) return;
   set({ ...state, ids: [...state.ids, gameId], error: null });
@@ -127,10 +129,13 @@ export async function saveGame(gameId: number) {
       ids: state.ids.filter((x) => x !== gameId),
       error: explain(error),
     });
+    notify("Couldn't save that game", "bad");
+  } else if (!error) {
+    notify(title ? `Saved ${title}` : "Game saved", "good");
   }
 }
 
-export async function removeGame(gameId: number) {
+export async function removeGame(gameId: number, title?: string) {
   const id = userId;
   if (!id) return;
   const before = state.ids;
@@ -142,5 +147,8 @@ export async function removeGame(gameId: number) {
     .eq("steam_app_id", gameId);
   if (error && userId === id) {
     set({ ...state, ids: before, error: explain(error) });
+    notify("Couldn't remove that game", "bad");
+  } else if (!error) {
+    notify(title ? `Removed ${title}` : "Game removed", "info");
   }
 }

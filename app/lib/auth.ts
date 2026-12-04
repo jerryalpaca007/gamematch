@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
 import { account } from "./supabase";
+import { notify } from "./notify";
 
 // Who is signed in, shared by the whole site.
 export interface AuthState {
@@ -24,7 +25,14 @@ export function subscribeAuth(listener: () => void) {
     account.auth.onAuthStateChange((_event, session) => {
       // outside Supabase's own callback, so listeners may safely query it
       setTimeout(() => {
-        state = { user: session?.user ?? null, loading: false };
+        const before = state;
+        const user = session?.user ?? null;
+        // only a real change, not the first check when the page opens
+        if (!before.loading && before.user?.id !== user?.id) {
+          if (user) notify(`Signed in as ${displayName(user)}`, "good");
+          else notify("Signed out", "info");
+        }
+        state = { user, loading: false };
         listeners.forEach((l) => l());
       }, 0);
     });
