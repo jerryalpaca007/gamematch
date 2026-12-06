@@ -175,7 +175,21 @@ export default function GameFullView({
           </Section>
 
           <Section title="ABOUT">
-            <SteamDescription blocks={description} fallback={game.summary} />
+            {/* On wide screens the description scrolls inside its own box, so you
+                can read to the end while the pictures on the left stay in view.
+                On a phone there is one column and the whole page scrolls. */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Game description, scrollable"
+              className="retro-inset bg-[#2a2933] p-3 md:max-h-[60vh] md:overflow-y-auto"
+              style={{
+                scrollbarWidth: "thin",
+                scrollbarColor: "#d62fb8 #14122b",
+              }}
+            >
+              <SteamDescription blocks={description} fallback={game.summary} />
+            </div>
             {loading && (
               <p
                 className={`${uiFont.className} mt-1 text-base text-[#a9a3e3]`}
